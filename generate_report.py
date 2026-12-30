@@ -29,7 +29,7 @@ EXPORT = Path(".")
 OUT_DIR = Path("output/conversation-report")
 HTML_PATH = OUT_DIR / "chatgpt-conversation-report.html"
 STATS_PATH = OUT_DIR / "chatgpt-conversation-report-stats.json"
-TZ = ZoneInfo("Europe/Zurich")
+TZ = timezone.utc
 
 WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9+#._-]{1,}")
 COUNT_WORD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9+#._-]*")
