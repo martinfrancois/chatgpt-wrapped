@@ -138,6 +138,17 @@ def tooltip_attr(value):
     return f'data-tooltip="{esc(value)}" tabindex="0"'
 
 
+def fit_axis_label(label, width, char_px=9, padding=12):
+    """Keep a desktop SVG label inside the reserved column, with room before the bar."""
+    text = str(label)
+    max_chars = max(1, (width - padding) // char_px)
+    if len(text) <= max_chars:
+        return text
+    if max_chars <= 3:
+        return text[:max_chars]
+    return text[: max_chars - 3] + "..."
+
+
 def as_dt(value):
     if not isinstance(value, (int, float)):
         return None
@@ -374,7 +385,11 @@ def bar_chart(
         y = 46 + i * row_h
         bar_w = max(1, chart_w * float(value) / axis_max)
         tooltip = f"{label}: {human_int(value)}"
-        parts.append(f'<text x="0" y="{y + 15}" class="axis-label">{esc(label)}</text>')
+        # The nested svg clips glyphs that are wider than fit_axis_label assumes, such as "W" or CJK.
+        parts.append(
+            f'<svg width="{left - 8}" height="{height}"><text x="0" y="{y + 15}" class="axis-label">'
+            f'{esc(fit_axis_label(label, left))}</text></svg>'
+        )
         parts.append(
             f'<rect class="hover-target" {tooltip_attr(tooltip)} x="{left}" y="{y}" '
             f'width="{bar_w:.1f}" height="19" rx="3" fill="{color}"/>'
