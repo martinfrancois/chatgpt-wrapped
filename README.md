@@ -80,8 +80,9 @@ python -m pytest
 python -m py_compile extract_chatgpt_markdown.py generate_report.py generate_wrapped.py
 ```
 
-CI runs these checks and both synthetic examples. Actions use pinned commits
-and read-only repository permissions. Renovate pins development dependencies,
+CI runs these checks and both synthetic examples. CI uses pinned commits and
+`contents: read`. The claim workflows use pinned commits and `issues: write`
+or `pull-requests: write`. Renovate pins development dependencies,
 waits seven days for ordinary releases, and keeps major updates for review.
 Eligible non-major updates merge after required checks pass; security updates
 bypass the release-age delay. Require the `test` check before enabling Renovate
