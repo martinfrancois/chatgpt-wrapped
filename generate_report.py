@@ -562,11 +562,20 @@ def format_bin_edge(value):
     return human_int(value)
 
 
-def histogram(values, bins, title, color="#00AAFF", x_axis_label="Conversations", y_axis_label="Range"):
+def histogram(values, bins, title, color="#00AAFF", x_axis_label="Conversations", y_axis_label="Range", *, integer=False):
     rows = []
-    for low, high in zip(bins, bins[1:]):
-        count = sum(1 for value in values if low <= value < high)
-        label = f"{format_bin_edge(low)}+" if high > 999_999_999 else f"{format_bin_edge(low)}-{format_bin_edge(high)}"
+    for index, (low, high) in enumerate(zip(bins, bins[1:])):
+        last = index == len(bins) - 2
+        open_ended = last and high > 999_999_999
+        count = sum(1 for value in values if low <= value and
+                    (open_ended or value < high or (last and value == high)))
+        if open_ended:
+            label = f"{format_bin_edge(low)}+"
+        else:
+            upper = high - 1 if integer and not last else high
+            label = format_bin_edge(low)
+            if upper != low:
+                label += f"-{format_bin_edge(upper)}"
         rows.append((label, count))
     return bar_chart(rows, title, color=color, row_h=27, label_width=130, x_axis_label=x_axis_label, y_axis_label=y_axis_label)
 
@@ -1254,7 +1263,7 @@ document.querySelectorAll("[data-tooltip]").forEach((target) => {
 <p class="section-label">Local time</p>
 <section class="panel wide"><p class="caption">Each square is the total number of messages you wrote in that weekday and hour across the whole export, converted to {esc(TZ.key)}. Brighter cells are closer to the busiest weekday/hour bucket.</p>{heatmap(data['user_weekday_hour'], f'Your message activity by weekday and hour, {TZ.key}', 'messages you wrote')}</section>
 <p class="section-label">Conversation size and branches</p>
-<section class="grid two"><div class="panel"><p class="caption">Saved messages are the unique messages preserved in each conversation, including your messages, ChatGPT replies, reasoning traces, and other saved entries.</p>{histogram(message_counts, [1,2,4,8,16,32,64,128,256,512,1_000_000_000], 'How many messages conversations contain', '#00AAFF', 'Conversations', 'Saved messages')}</div><div class="panel"><p class="caption">Alternate branches are complete conversation paths. Shared messages are counted once, even when they appear in more than one branch.</p>{histogram(branch_counts, [1,2,3,4,5,8,13,21,34,55,1_000_000_000], 'Alternate branches per conversation', '#FF755F', 'Conversations', 'Branches')}</div></section>
+<section class="grid two"><div class="panel"><p class="caption">Saved messages are the unique messages preserved in each conversation, including your messages, ChatGPT replies, reasoning traces, and other saved entries.</p>{histogram(message_counts, [1,2,4,8,16,32,64,128,256,512,1_000_000_000], 'How many messages conversations contain', '#00AAFF', 'Conversations', 'Saved messages', integer=True)}</div><div class="panel"><p class="caption">Alternate branches are complete conversation paths. Shared messages are counted once, even when they appear in more than one branch.</p>{histogram(branch_counts, [1,2,3,4,5,8,13,21,34,55,1_000_000_000], 'Alternate branches per conversation', '#FF755F', 'Conversations', 'Branches', integer=True)}</div></section>
 <section class="grid two"><div class="panel">{histogram(durations, [0,.5,1,6,24,72,168,720,2160,8760,1_000_000_000], 'How long conversations lasted', '#A7B1BD', 'Conversations', 'Hours from first to last update')}</div><div class="panel">{histogram(data['response_latencies'], [0,2,5,10,30,60,120,300,600,1800,3600,86400], 'How long ChatGPT took to reply', '#FFC845', 'Replies', 'Seconds')}</div></section>
 <p class="section-label">Language and topics</p>
 <p class="caption">Topic and keyword charts use conversation text. Prose keyword charts use natural-language message text; code block languages and linked sites have their own charts.</p>
