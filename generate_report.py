@@ -645,6 +645,7 @@ def signal_strip(items, title):
     step = chart_w / len(items)
     parts = [f'<svg role="img" aria-label="{esc(title)}" viewBox="0 0 {width} {height}" class="signal-strip">']
     parts.append(f'<text x="0" y="18" class="chart-title">{esc(title)}</text>')
+    bar_width = max(1, step - 2)
     for index, (label, value) in enumerate(items):
         x = left + index * step
         bar_h = max(1, chart_h * value / max_value)
@@ -652,10 +653,10 @@ def signal_strip(items, title):
         tooltip = f"{label}: {count_label(value, 'message you wrote', 'messages you wrote')}"
         parts.append(
             f'<rect class="hover-target" {tooltip_attr(tooltip)} x="{x:.1f}" y="{y:.1f}" '
-            f'width="{max(1, step - 2):.1f}" height="{bar_h:.1f}" rx="2" fill="#00AAFF"/>'
+            f'width="{bar_width:.1f}" height="{bar_h:.1f}" rx="2" fill="#00AAFF"/>'
         )
     for index in range(0, len(items), max(1, len(items) // 6)):
-        x = left + index * step
+        x = left + index * step + bar_width / 2
         parts.append(f'<text x="{x:.1f}" y="{height - 8}" text-anchor="middle" class="axis-label">{esc(items[index][0])}</text>')
     parts.append("</svg>")
     return "".join(parts)
