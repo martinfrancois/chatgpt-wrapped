@@ -5,10 +5,9 @@ import html
 import json
 import math
 import re
-import statistics
 import unicodedata
 from collections import Counter, defaultdict
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -313,15 +312,6 @@ def nice_ticks(max_value, target_steps=4):
     return ticks
 
 
-def human_bytes(value):
-    size = float(value)
-    for unit in ("B", "KiB", "MiB", "GiB"):
-        if size < 1024 or unit == "GiB":
-            return f"{size:,.1f} {unit}" if unit != "B" else f"{int(size):,} B"
-        size /= 1024
-    return f"{size:,.1f} GiB"
-
-
 def human_duration(seconds):
     if seconds is None:
         return "unknown"
@@ -564,43 +554,6 @@ def heatmap(matrix, title, unit_label="your messages"):
         + svg(560, 265, 44, 47, 20, 22, 4, 6, 125, mobile_legend, "Messages by weekday/hour, totals")
         + "</div>"
     )
-
-
-def scatter_plot(points, title, x_label, y_label, color="#2563eb"):
-    if not points:
-        return '<p class="empty">No data.</p>'
-    width, height = 860, 420
-    left, top_pad, right, bottom = 70, 44, 28, 58
-    chart_w = width - left - right
-    chart_h = height - top_pad - bottom
-    xs = [float(point[0]) for point in points]
-    ys = [float(point[1]) for point in points]
-    max_x = max(xs) or 1
-    max_y = max(ys) or 1
-
-    def x(value):
-        return left + chart_w * math.log1p(float(value)) / math.log1p(max_x)
-
-    def y(value):
-        return top_pad + chart_h - chart_h * math.log1p(float(value)) / math.log1p(max_y)
-
-    parts = [f'<svg role="img" aria-label="{esc(title)}" viewBox="0 0 {width} {height}" class="chart">']
-    parts.append(f'<text x="0" y="18" class="chart-title">{esc(title)}</text>')
-    for tick in range(5):
-        yy = top_pad + chart_h * tick / 4
-        xx = left + chart_w * tick / 4
-        parts.append(f'<line x1="{left}" y1="{yy:.1f}" x2="{left + chart_w}" y2="{yy:.1f}" class="grid-line"/>')
-        parts.append(f'<line x1="{xx:.1f}" y1="{top_pad}" x2="{xx:.1f}" y2="{top_pad + chart_h}" class="grid-line"/>')
-    for x_value, y_value, label in points:
-        radius = 2.4 if y_value < 10 else 3.6
-        parts.append(
-            f'<circle class="hover-target" {tooltip_attr(f"{label}: {human_int(x_value)} {x_label}, {human_int(y_value)} {y_label}")} '
-            f'cx="{x(x_value):.1f}" cy="{y(y_value):.1f}" r="{radius}" fill="{color}" opacity=".42"/>'
-        )
-    parts.append(f'<text x="{left + chart_w / 2:.1f}" y="{height - 14}" text-anchor="middle" class="axis-label">{esc(x_label)} log scale</text>')
-    parts.append(f'<text x="14" y="{top_pad + chart_h / 2:.1f}" transform="rotate(-90 14 {top_pad + chart_h / 2:.1f})" text-anchor="middle" class="axis-label">{esc(y_label)} log scale</text>')
-    parts.append("</svg>")
-    return "".join(parts)
 
 
 def format_bin_edge(value):
@@ -1050,7 +1003,6 @@ def build_html(data):
     streak_len, streak_start, streak_end = active_streak(data["active_user_dates"])
     top_user_days = data["daily_user_messages"].most_common(12)
     peak_user_day = max(data["daily_user_messages"].items(), key=lambda item: item[1]) if data["daily_user_messages"] else ("unknown", 0)
-    peak_recorded_day = max(data["daily_messages"].items(), key=lambda item: item[1]) if data["daily_messages"] else ("unknown", 0)
     latest_message_at = data["latest_message_at"]
     latest_label = latest_message_at.strftime("%Y-%m-%d %H:%M:%S %Z") if latest_message_at else "unknown"
     first_label = min(created).strftime("%Y-%m-%d") if created else "unknown"
