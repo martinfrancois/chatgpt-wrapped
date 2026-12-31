@@ -166,7 +166,7 @@ def human_int(value: float | int) -> str:
 def nice_ticks(max_value: float | int, target_steps: int = 4) -> list[float]:
     if max_value <= 0:
         return [0.0, 1.0]
-    raw_step = float(max_value) / target_steps
+    raw_step = max(1.0, float(max_value) / target_steps)
     magnitude = 10 ** math.floor(math.log10(raw_step))
     residual = raw_step / magnitude
     if residual <= 1:
