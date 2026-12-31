@@ -35,7 +35,6 @@ TZ = timezone.utc
 WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9+#._-]{1,}")
 COUNT_WORD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9+#._-]*")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})\s*([A-Za-z0-9_+.#-]*)")
-FENCED_BLOCK_RE = re.compile(r"(^|\n)\s*([`~]{3,}).*?\2", re.DOTALL)
 INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 HTML_ENTITY_RE = re.compile(r"&[A-Za-z0-9#]+;")
 URL_RE = re.compile(r"https?://[^\s)\]>\"'`]+")
@@ -181,8 +180,29 @@ def count_words(text):
     return sum(1 for _ in COUNT_WORD_RE.finditer(text))
 
 
+def strip_fenced_blocks(text):
+    lines = []
+    active_fence = None
+    for line in text.splitlines():
+        fence = FENCE_RE.match(line)
+        if fence:
+            marker = fence.group(1)
+            if active_fence:
+                if marker.startswith(active_fence) and line.strip() == marker:
+                    active_fence = None
+                continue
+            if marker.startswith("`") and "`" in line[fence.end(1) :]:
+                lines.append(line)
+                continue
+            active_fence = marker
+            continue
+        if active_fence is None:
+            lines.append(line)
+    return "\n".join(lines)
+
+
 def prose_words(text):
-    without_code = FENCED_BLOCK_RE.sub("\n", text)
+    without_code = strip_fenced_blocks(text)
     without_inline_code = INLINE_CODE_RE.sub(" ", without_code)
     without_entities = HTML_ENTITY_RE.sub(" ", without_inline_code)
     without_urls = URL_RE.sub(" ", without_entities)
@@ -755,7 +775,7 @@ def analyze():
             title_words.update(words(title))
             if conversation_year:
                 yearly_title_words[conversation_year].update(words(title))
-            transcript_text = [title]
+            token_set = set(prose_words(title))
             conv_has_link = False
             conv_has_code = False
             conv_words = conv_chars = user_words = assistant_words = 0
@@ -806,7 +826,7 @@ def analyze():
                     reasoning_total += 1
                     reasoning_words += word_count
                 elif role in {"user", "assistant"}:
-                    transcript_text.append(text)
+                    token_set.update(prose)
                     message_words.update(msg_words)
                     prose_message_words.update(prose)
                     if message_year:
@@ -910,7 +930,6 @@ def analyze():
                         response_latencies.append(delta)
                     pending_user = None
 
-            token_set = set(prose_words("\n".join(transcript_text).lower()))
             conv_topics = []
             for topic, keywords in TOPICS.items():
                 if token_set & keywords:

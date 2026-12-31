@@ -36,7 +36,6 @@ WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9+#._-]{1,}")
 COUNT_WORD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9+#._-]*")
 URL_RE = re.compile(r"https?://[^\s)\]>\"'`]+")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})\s*([A-Za-z0-9_+.#-]*)")
-FENCED_BLOCK_RE = re.compile(r"(^|\n)\s*([`~]{3,}).*?\2", re.DOTALL)
 INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 HTML_ENTITY_RE = re.compile(r"&[A-Za-z0-9#]+;")
 
@@ -223,8 +222,29 @@ def count_words(text: str) -> int:
     return sum(1 for _ in COUNT_WORD_RE.finditer(text))
 
 
+def strip_fenced_blocks(text: str) -> str:
+    lines: list[str] = []
+    active_fence: str | None = None
+    for line in text.splitlines():
+        fence = FENCE_RE.match(line)
+        if fence:
+            marker = fence.group(1)
+            if active_fence:
+                if marker.startswith(active_fence) and line.strip() == marker:
+                    active_fence = None
+                continue
+            if marker.startswith("`") and "`" in line[fence.end(1) :]:
+                lines.append(line)
+                continue
+            active_fence = marker
+            continue
+        if active_fence is None:
+            lines.append(line)
+    return "\n".join(lines)
+
+
 def prose_words(text: str) -> list[str]:
-    text = FENCED_BLOCK_RE.sub("\n", text)
+    text = strip_fenced_blocks(text)
     text = INLINE_CODE_RE.sub(" ", text)
     text = HTML_ENTITY_RE.sub(" ", text)
     text = URL_RE.sub(" ", text)
@@ -655,7 +675,7 @@ def analyze() -> dict[str, object]:
                 monthly_conversations[month_key(created)] += 1
                 years[str(created.year)]["conversations"] += 1
             title_counter.update(prose_words(title))
-            transcript_texts = [title]
+            token_set = set(prose_words(title))
             ordered_roles: list[tuple[datetime, str]] = []
             conv_messages = 0
             conv_transcript_messages = 0
@@ -698,7 +718,7 @@ def analyze() -> dict[str, object]:
                 elif role in {"user", "assistant"}:
                     transcript_messages += 1
                     conv_transcript_messages += 1
-                    transcript_texts.append(text)
+                    token_set.update(prose)
                     prose_counter.update(prose)
                     if role == "user":
                         user_messages += 1
@@ -783,7 +803,6 @@ def analyze() -> dict[str, object]:
                         response_latencies.append(delta)
                     pending_user = None
 
-            token_set = set(prose_words("\n".join(transcript_texts)))
             conv_topics: list[str] = []
             for topic, keywords in TOPICS.items():
                 if token_set & keywords:
