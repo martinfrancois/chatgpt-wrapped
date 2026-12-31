@@ -159,7 +159,11 @@ def test_generators_create_html_and_json_from_synthetic_export(tmp_path: Path) -
     assert report_stats.exists()
     assert wrapped_html.exists()
     assert wrapped_stats.exists()
-    assert "Year-by-year comparisons" in report_html.read_text(encoding="utf-8")
+    report = report_html.read_text(encoding="utf-8")
+    assert "Year-by-year comparisons" in report
+    assert "converted to UTC" in report
+    assert 'aria-label="Your message activity by weekday and hour, UTC"' in report
+    assert "Europe/Zurich" not in report
     assert "ChatGPT history, all time" in wrapped_html.read_text(encoding="utf-8")
     assert json.loads(report_stats.read_text(encoding="utf-8"))["conversations"] == 1
     assert json.loads(wrapped_stats.read_text(encoding="utf-8"))["conversations"] == 1

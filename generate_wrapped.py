@@ -6,6 +6,7 @@ import json
 import math
 import re
 import statistics
+import unicodedata
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -33,8 +34,8 @@ TZ = timezone.utc
 
 WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9+#._-]{1,}")
 COUNT_WORD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9+#._-]*")
-URL_RE = re.compile(r"https?://[^\s)\]>\"']+")
-FENCE_RE = re.compile(r"^\s*([`~]{3,})([A-Za-z0-9_+.#-]*)", re.MULTILINE)
+URL_RE = re.compile(r"https?://[^\s)\]>\"'`]+")
+FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})\s*([A-Za-z0-9_+.#-]*)")
 FENCED_BLOCK_RE = re.compile(r"(^|\n)\s*([`~]{3,}).*?\2", re.DOTALL)
 INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 HTML_ENTITY_RE = re.compile(r"&[A-Za-z0-9#]+;")
@@ -271,11 +272,20 @@ def text_from_content(content: dict[str, object]) -> str:
 
 def clean_domain(url: str) -> str:
     try:
-        cleaned = clean_url(url.rstrip(".,;:"))
+        cleaned = clean_url(url.rstrip(".,;:!?*_~`"))
         parsed = urlsplit(cleaned)
     except ValueError:
         return ""
-    return parsed.netloc.lower().removeprefix("www.")
+    host = parsed.netloc.rpartition("@")[2]
+    end = host.find("]") + 1 if host.startswith("[") else 0
+    if not end:
+        for char in host:
+            if not (char.isalnum() or char in ".-_" or unicodedata.category(char).startswith("M")):
+                break
+            end += 1
+    if end and (port := re.match(r":[0-9]+", host[end:])):
+        end += port.end()
+    return host[:end].lower().removeprefix("www.")
 
 
 def iter_reference_urls(reference: dict[str, object]):
@@ -727,7 +737,17 @@ def analyze() -> dict[str, object]:
                         user_hour_counts[f"{created_msg.hour:02d}:00"] += 1
                         user_weekday_hour[(created_msg.weekday(), created_msg.hour)] += 1
 
-                for fence in FENCE_RE.finditer(text):
+                active_fence = None
+                for line in text.splitlines():
+                    fence = FENCE_RE.match(line)
+                    if not fence:
+                        continue
+                    marker = fence.group(1)
+                    if active_fence:
+                        if marker.startswith(active_fence) and line.strip() == marker:
+                            active_fence = None
+                        continue
+                    active_fence = marker
                     code_langs[(fence.group(2).strip().lower() or "plain")] += 1
                     conv_has_code = True
                 if content_type == "code":
