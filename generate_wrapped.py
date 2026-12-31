@@ -155,6 +155,10 @@ def month_key(dt: datetime) -> str:
     return dt.strftime("%Y-%m")
 
 
+def count_label(count: int, singular: str, plural: str) -> str:
+    return f"{human_int(count)} {singular if count == 1 else plural}"
+
+
 def human_int(value: float | int) -> str:
     return f"{int(round(value)):,}"
 
@@ -968,14 +972,14 @@ def build_html(data: dict[str, object]) -> str:
 
     badges = "".join(
         [
-            badge("Conversations", human_int(len(conversations)), f"{human_int(total_branches)} total branches"),
-            badge("Your messages", human_int(data["user_messages"]), f"{human_int(data['assistant_reply_messages'])} ChatGPT replies"),
-            badge("Saved messages", human_int(data["total_messages"]), f"{human_int(data['reasoning_messages'])} reasoning traces"),
-            badge("Active span", f"{first_date} onward", f"{human_int(len(active_dates))} days with a message from you"),
-            badge("Longest daily streak", f"{human_int(streak_len)} days", f"{streak_start} to {streak_end}" if streak_start and streak_end else "no dated user messages"),
+            badge("Conversations", human_int(len(conversations)), f"{count_label(total_branches, 'total branch', 'total branches')}"),
+            badge("Your messages", human_int(data["user_messages"]), f"{count_label(data['assistant_reply_messages'], 'ChatGPT reply', 'ChatGPT replies')}"),
+            badge("Saved messages", human_int(data["total_messages"]), f"{count_label(data['reasoning_messages'], 'reasoning trace', 'reasoning traces')}"),
+            badge("Active span", f"{first_date} onward", f"{count_label(len(active_dates), 'day', 'days')} with a message from you"),
+            badge("Longest daily streak", f"{count_label(streak_len, 'day', 'days')}", f"{streak_start} to {streak_end}" if streak_start and streak_end else "no dated user messages"),
             badge("Median reply", human_duration(statistics.median(response_latencies) if response_latencies else None), f"slow replies around {human_duration(percentile(response_latencies, .9))}" if response_latencies else "no timed replies"),
-            badge("Peak month for you", str(peak_month[0]), f"{human_int(peak_month[1])} messages you wrote"),
-            badge("Peak hour for you", str(peak_hour[0]), f"{human_int(peak_hour[1])} messages you wrote"),
+            badge("Peak month for you", str(peak_month[0]), f"{count_label(peak_month[1], 'message', 'messages')} you wrote"),
+            badge("Peak hour for you", str(peak_hour[0]), f"{count_label(peak_hour[1], 'message', 'messages')} you wrote"),
         ]
     )
 
@@ -1132,7 +1136,7 @@ document.querySelectorAll("[data-tooltip]").forEach((target) => {
 <title>All-Time ChatGPT Wrapped</title><style>{css}</style></head><body><main>
 <section class="slide"><p class="eyebrow">All-Time ChatGPT Wrapped</p><h1 class="hero-title">ChatGPT history, all time</h1><p class="hero-copy">A full-history summary of your ChatGPT conversations from {esc(first_date)} onward. Export as of <span class="nowrap">{esc(last_date)}</span>.</p><div class="badges">{badges}</div></section>
 <section class="slide"><p class="eyebrow">The headline number</p><p class="big-number">{human_int(data['user_messages'])}</p><h2>messages you wrote</h2><p class="sub">The export also contains {human_int(data['assistant_reply_messages'])} ChatGPT replies and {human_int(data['reasoning_messages'])} reasoning traces. Activity peaks use messages you wrote.</p></section>
-<section class="slide"><p class="eyebrow">Word accounting</p><h2>The words are split by source.</h2><p class="sub">Word totals cover your messages, ChatGPT replies, and reasoning traces as separate sources. Prose keyword charts use natural-language message text; code block languages and linked sites have their own charts.</p><div class="grid two"><div class="panel">{bar_chart(word_split_rows, 'Words by source', '#00AAFF')}</div><div class="panel">{table(['Source','Words','Share'], word_split_table)}</div></div></section>
+<section class="slide"><p class="eyebrow">Word accounting</p><h2>The words are split by source</h2><p class="sub">Word totals cover your messages, ChatGPT replies, and reasoning traces as separate sources. Prose keyword charts use natural-language message text; code block languages and linked sites have their own charts.</p><div class="grid two"><div class="panel">{bar_chart(word_split_rows, 'Words by source', '#00AAFF')}</div><div class="panel">{table(['Source','Words','Share'], word_split_table)}</div></div></section>
 <section class="slide"><p class="eyebrow">Activity over time</p><h2>Messages by month</h2><div class="grid two"><div class="panel">{line_chart(month_rows, 'Your messages by month', '#00AAFF')}</div><div class="panel">{line_chart(cumulative_rows, 'Cumulative conversations', '#FF755F')}</div></div></section>
 <section class="slide"><p class="eyebrow">Busiest periods</p><h2>Peak activity based on your messages</h2><p class="sub">These peaks use timestamped messages authored by you. The 2026-03-16 spike across all saved messages comes mostly from reasoning traces.</p><div class="grid two"><div class="panel">{table(['Moment','When','Messages you wrote'], peak_rows)}</div><div class="panel">{bar_chart(weekday_rows, 'Your messages by weekday', '#FFC845')}</div></div><div class="panel" style="margin-top:18px">{table(['Metric','Meaning'], peak_definition_rows)}</div></section>
 <section class="slide"><p class="eyebrow">Local time</p><h2>Your message heatmap</h2><p class="sub">Each square is the total number of messages you wrote in that weekday and hour across the whole export. Brighter cells are closer to the busiest weekday/hour bucket.</p><div class="panel">{heatmap(data['user_weekday_hour'])}</div></section>

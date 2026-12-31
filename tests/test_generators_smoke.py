@@ -212,7 +212,14 @@ def test_generators_create_html_and_json_from_synthetic_export(tmp_path: Path) -
     assert "converted to UTC" in report
     assert 'aria-label="Your message activity by weekday and hour, UTC"' in report
     assert "Europe/Zurich" not in report
-    assert "ChatGPT history, all time" in wrapped_html.read_text(encoding="utf-8")
+    wrapped = wrapped_html.read_text(encoding="utf-8")
+    assert "ChatGPT history, all time" in wrapped
+    assert "1 total branch version" in report
+    assert "1 total branch" in wrapped
+    for page in (report, wrapped):
+        assert "1 day" in page
+        assert "1 days" not in page
+        assert "1 total branches" not in page
     report_data = json.loads(report_stats.read_text(encoding="utf-8"))
     wrapped_data = json.loads(wrapped_stats.read_text(encoding="utf-8"))
     assert report_data["conversations"] == 1

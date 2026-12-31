@@ -285,6 +285,10 @@ def iter_reference_urls(reference):
                     yield from iter_reference_urls(item_dict)
 
 
+def count_label(count: int, singular: str, plural: str) -> str:
+    return f"{human_int(count)} {singular if count == 1 else plural}"
+
+
 def human_int(value):
     return f"{int(round(value)):,}"
 
@@ -1034,14 +1038,14 @@ def build_html(data):
     response_note = "no timed replies"
     if latencies:
         response_times = " / ".join(human_duration(percentile(latencies, p)) for p in (.5, .9, .99))
-        response_note = f"median / 90th / 99th percentile across {human_int(len(latencies))} replies"
+        response_note = f"median / 90th / 99th percentile across {count_label(len(latencies), 'reply', 'replies')}"
 
     cards = "".join([
-        kpi("Conversations", human_int(len(conversations)), f"{human_int(branches)} total branch versions"),
-        kpi("Your messages", human_int(data["user_message_total"]), f"{human_int(active_user_days)} days with at least one message from you"),
-        kpi("ChatGPT replies", human_int(assistant_reply_messages), f"{human_int(data['reasoning_total'])} reasoning traces"),
-        kpi("Most messages in one day", f"{human_int(peak_user_day[1])} messages", f"you wrote on {peak_user_day[0]}"),
-        kpi("Longest daily streak", f"{human_int(streak_len)} days", f"{streak_start} to {streak_end}" if streak_start and streak_end else "no dated user messages"),
+        kpi("Conversations", human_int(len(conversations)), f"{count_label(branches, 'total branch version', 'total branch versions')}"),
+        kpi("Your messages", human_int(data["user_message_total"]), f"{count_label(active_user_days, 'day', 'days')} with at least one message from you"),
+        kpi("ChatGPT replies", human_int(assistant_reply_messages), f"{count_label(data['reasoning_total'], 'reasoning trace', 'reasoning traces')}"),
+        kpi("Most messages in one day", f"{count_label(peak_user_day[1], 'message', 'messages')}", f"you wrote on {peak_user_day[0]}"),
+        kpi("Longest daily streak", f"{count_label(streak_len, 'day', 'days')}", f"{streak_start} to {streak_end}" if streak_start and streak_end else "no dated user messages"),
         kpi("All saved words", human_int(data["total_words"]), "split by source below"),
         kpi("Assistant response time", response_times, response_note),
         kpi("Conversations including code", f"{pct(sum(c['has_code'] for c in conversations), len(conversations)):.1f}%", f"{human_int(sum(c['has_code'] for c in conversations))} with detected code blocks"),
@@ -1272,7 +1276,7 @@ document.querySelectorAll("[data-tooltip]").forEach((target) => {
 <p class="section-label">Year-by-year comparisons</p>
 <p class="caption">Use the year buttons to apply the same time slice to every chart in this section.</p>
 {yearly_section}
-<section class="panel wide"><h2>Busiest Days for Your Messages</h2><p class="caption">This table uses timestamped messages authored by you.</p>{table(['Date','Messages you wrote'], [[day, count] for day, count in top_user_days], sortable=True)}</section>
+<section class="panel wide"><h2>Busiest days for your messages</h2><p class="caption">This table uses timestamped messages authored by you.</p>{table(['Date','Messages you wrote'], [[day, count] for day, count in top_user_days], sortable=True)}</section>
 <section class="grid two"><div class="panel"><h2>Largest conversations by word count</h2><p class="caption">Saved messages are counted once per conversation, even when the same message appears in multiple branches.</p>{table(['Title','Updated','Saved messages','Branches','Words'], [[c['title'], c['updated'].strftime('%Y-%m-%d') if c['updated'] else 'unknown', c['messages'], c['branches'], c['words']] for c in biggest_words], sortable=True)}</div><div class="panel"><h2>Largest conversations by message count</h2><p class="caption">Words include all saved text in the conversation, with reasoning traces included in this size ranking.</p>{table(['Title','Updated','Saved messages','Branches','Words'], [[c['title'], c['updated'].strftime('%Y-%m-%d') if c['updated'] else 'unknown', c['messages'], c['branches'], c['words']] for c in biggest_messages], sortable=True)}</div></section>
 <section class="grid two"><div class="panel"><h2>Conversations with the most branches</h2><p class="caption">Branches are complete alternate conversation paths.</p>{table(['Title','Saved messages','Branches','Words'], [[c['title'], c['messages'], c['branches'], c['words']] for c in branchy], sortable=True)}</div><div class="panel"><h2>Distribution and conversion checks</h2>{table(['Metric','Value'], stats_rows)}</div></section>
 <footer>Built locally from a ChatGPT data export. Export as of {esc(latest_label)}.</footer>
