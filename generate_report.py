@@ -1059,7 +1059,6 @@ def build_html(data):
         ["Messages per conversation, typical / high / very high", f"{percentile(message_counts, .5):.0f} / {percentile(message_counts, .9):.0f} / {percentile(message_counts, .99):.0f}"],
         ["Words per conversation, typical / high / very high", f"{percentile(word_counts, .5):.0f} / {percentile(word_counts, .9):.0f} / {percentile(word_counts, .99):.0f}"],
         ["Assistant response time, typical / high / very high", response_times],
-        ["2026-03-16 check", f"{count_label(data['daily_user_messages'].get('2026-03-16', 0), 'message', 'messages')} from you; {count_label(data['daily_messages'].get('2026-03-16', 0), 'saved message', 'saved messages')}, mostly reasoning traces."],
     ]
     weekday_rows = [(day, data["user_weekday_counts"][day]) for day in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]]
     year_options = sorted(

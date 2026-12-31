@@ -215,6 +215,9 @@ def test_generators_create_html_and_json_from_synthetic_export(tmp_path: Path) -
     assert "Europe/Zurich" not in report
     wrapped = wrapped_html.read_text(encoding="utf-8")
     assert "ChatGPT history, all time" in wrapped
+    assert "2026-03-16" not in report
+    assert "2026-03-16" not in wrapped
+    assert "These peaks use timestamped messages authored by you." in wrapped
     assert "1 total branch version" in report
     assert "1 total branch" in wrapped
     for page in (report, wrapped):
