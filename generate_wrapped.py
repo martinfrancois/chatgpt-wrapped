@@ -473,7 +473,7 @@ def line_chart(items: list[tuple[str, int]], title: str, color: str) -> str:
     return "".join(parts)
 
 
-def heatmap(matrix: dict[tuple[int, int], int], unit_label: str = "messages you wrote") -> str:
+def heatmap(matrix: dict[tuple[int, int], int]) -> str:
     days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     max_value = max(matrix.values()) if matrix else 1
 
@@ -513,19 +513,19 @@ def heatmap(matrix: dict[tuple[int, int], int], unit_label: str = "messages you 
             )
             for hour in range(24):
                 value = matrix.get((day_index, hour), 0)
-                tooltip = f"{day_name} {hour:02d}:00, {value} {unit_label}"
+                tooltip = f"{day_name} {hour:02d}:00, {count_label(value, 'message you wrote', 'messages you wrote')}"
                 parts.append(
                     f'<rect class="hover-target" {tooltip_attr(tooltip)} x="{left + hour * cell_w}" y="{y}" '
                     f'width="{cell_w - 4}" height="{cell_h - 4}" rx="{radius}" {heat_attrs(value)}/>'
                 )
         legend_y = top_pad + len(days) * cell_h + 22
         parts.append(
-            f'<text x="{left}" y="{legend_y}" class="axis-label">Total {esc(unit_label)} per weekday/hour; peak sets color</text>'
+            f'<text x="{left}" y="{legend_y}" class="axis-label">Total messages you wrote per weekday/hour; peak sets color</text>'
         )
         for index, value in enumerate(legend_swatches):
             x_pos = left + index * legend_gap
             parts.append(
-                f'<rect class="hover-target" {tooltip_attr(f"{value} {unit_label}")} x="{x_pos}" '
+                f'<rect class="hover-target" {tooltip_attr(count_label(value, "message you wrote", "messages you wrote"))} x="{x_pos}" '
                 f'y="{legend_y + 13}" width="{max(18, cell_w - 10)}" height="{max(14, cell_h - 12)}" rx="{radius}" {heat_attrs(value)}/>'
             )
             label = "0" if value == 0 else ("peak " + human_int(value) if value == max_value else human_int(value))
@@ -1135,7 +1135,7 @@ document.querySelectorAll("[data-tooltip]").forEach((target) => {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>All-Time ChatGPT Wrapped</title><style>{css}</style></head><body><main>
 <section class="slide"><p class="eyebrow">All-Time ChatGPT Wrapped</p><h1 class="hero-title">ChatGPT history, all time</h1><p class="hero-copy">A full-history summary of your ChatGPT conversations from {esc(first_date)} onward. Export as of <span class="nowrap">{esc(last_date)}</span>.</p><div class="badges">{badges}</div></section>
-<section class="slide"><p class="eyebrow">The headline number</p><p class="big-number">{human_int(data['user_messages'])}</p><h2>messages you wrote</h2><p class="sub">The export also contains {human_int(data['assistant_reply_messages'])} ChatGPT replies and {human_int(data['reasoning_messages'])} reasoning traces. Activity peaks use messages you wrote.</p></section>
+<section class="slide"><p class="eyebrow">The headline number</p><p class="big-number">{human_int(data['user_messages'])}</p><h2>messages you wrote</h2><p class="sub">The export also contains {count_label(data['assistant_reply_messages'], 'ChatGPT reply', 'ChatGPT replies')} and {count_label(data['reasoning_messages'], 'reasoning trace', 'reasoning traces')}. Activity peaks use messages you wrote.</p></section>
 <section class="slide"><p class="eyebrow">Word accounting</p><h2>The words are split by source</h2><p class="sub">Word totals cover your messages, ChatGPT replies, and reasoning traces as separate sources. Prose keyword charts use natural-language message text; code block languages and linked sites have their own charts.</p><div class="grid two"><div class="panel">{bar_chart(word_split_rows, 'Words by source', '#00AAFF')}</div><div class="panel">{table(['Source','Words','Share'], word_split_table)}</div></div></section>
 <section class="slide"><p class="eyebrow">Activity over time</p><h2>Messages by month</h2><div class="grid two"><div class="panel">{line_chart(month_rows, 'Your messages by month', '#00AAFF')}</div><div class="panel">{line_chart(cumulative_rows, 'Cumulative conversations', '#FF755F')}</div></div></section>
 <section class="slide"><p class="eyebrow">Busiest periods</p><h2>Peak activity based on your messages</h2><p class="sub">These peaks use timestamped messages authored by you. The 2026-03-16 spike across all saved messages comes mostly from reasoning traces.</p><div class="grid two"><div class="panel">{table(['Moment','When','Messages you wrote'], peak_rows)}</div><div class="panel">{bar_chart(weekday_rows, 'Your messages by weekday', '#FFC845')}</div></div><div class="panel" style="margin-top:18px">{table(['Metric','Meaning'], peak_definition_rows)}</div></section>
@@ -1147,7 +1147,7 @@ document.querySelectorAll("[data-tooltip]").forEach((target) => {
 <section class="slide"><p class="eyebrow">Leaderboards</p><h2>Largest conversations</h2><div class="grid three"><div class="panel"><h3>Largest by words</h3>{table(['Title','Words','Saved messages','Branches'], biggest_rows, sortable=True)}</div><div class="panel"><h3>Largest by messages</h3>{table(['Title','Saved messages','Words','Branches'], biggest_message_rows, sortable=True)}</div><div class="panel"><h3>Most branched</h3>{table(['Title','Branches','Saved messages','Words'], branch_rows, sortable=True)}</div></div></section>
 <section class="slide"><p class="eyebrow">Longest conversations</p><h2>Conversations with the longest time span</h2><div class="panel">{table(['Title','Duration','Saved messages','Words'], duration_rows, sortable=True)}</div></section>
 <section class="slide compact"><p class="eyebrow">Year by year</p><h2>All-time breakdown</h2><div class="panel">{table(['Year','Conversations','Your messages','Saved messages','Words','Top topic'], year_rows, sortable=True)}</div></section>
-<section class="slide compact"><div class="panel"><h3>Conversion check</h3><p class="muted">Export as of {esc(last_date)}. Checked {human_int(validation.conversations_scanned)} conversations and {human_int(validation.messages_scanned)} saved messages.</p></div></section>
+<section class="slide compact"><div class="panel"><h3>Conversion check</h3><p class="muted">Export as of {esc(last_date)}. Checked {count_label(validation.conversations_scanned, 'conversation', 'conversations')} and {count_label(validation.messages_scanned, 'saved message', 'saved messages')}.</p></div></section>
 </main><script>{sort_script}</script></body></html>"""
 
 

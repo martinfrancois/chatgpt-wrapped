@@ -500,7 +500,7 @@ def line_chart(items, title, color="#00AAFF", y_axis_label="Count"):
     return "".join(parts)
 
 
-def heatmap(matrix, title, unit_label="your messages"):
+def heatmap(matrix, title):
     days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     max_value = max(matrix.values()) if matrix else 1
 
@@ -521,17 +521,17 @@ def heatmap(matrix, title, unit_label="your messages"):
             parts.append(f'<text x="{left - 13}" y="{y + cell_h * .62:.1f}" text-anchor="end" class="axis-label">{day}</text>')
             for hour in range(24):
                 value = matrix.get((day_idx, hour), 0)
-                tooltip = f"{day} {hour:02d}:00 - {value} {unit_label}"
+                tooltip = f"{day} {hour:02d}:00 - {count_label(value, 'message you wrote', 'messages you wrote')}"
                 parts.append(
                     f'<rect class="hover-target" {tooltip_attr(tooltip)} x="{left + hour * cell_w}" y="{y}" '
                     f'width="{cell_w - 4}" height="{cell_h - 4}" rx="{radius}" {heat_attrs(value)}/>'
                 )
         legend_y = top_pad + len(days) * cell_h + 18
-        parts.append(f'<text x="{left}" y="{legend_y}" class="axis-label">Total {esc(unit_label)} per weekday/hour; peak sets color</text>')
+        parts.append(f'<text x="{left}" y="{legend_y}" class="axis-label">Total messages you wrote per weekday/hour; peak sets color</text>')
         for index, value in enumerate(legend_values):
             x_pos = left + index * legend_gap
             parts.append(
-                f'<rect class="hover-target" {tooltip_attr(f"{value} {unit_label}")} x="{x_pos}" '
+                f'<rect class="hover-target" {tooltip_attr(count_label(value, "message you wrote", "messages you wrote"))} x="{x_pos}" '
                 f'y="{legend_y + 12}" width="{max(18, cell_w - 10)}" height="{max(14, cell_h - 12)}" rx="{radius}" {heat_attrs(value)}/>'
             )
             label = "0" if value == 0 else ("peak " + human_int(value) if value == max_value else human_int(value))
@@ -649,7 +649,7 @@ def signal_strip(items, title):
         x = left + index * step
         bar_h = max(1, chart_h * value / max_value)
         y = top_pad + chart_h - bar_h
-        tooltip = f"{label}: {human_int(value)} messages you wrote"
+        tooltip = f"{label}: {count_label(value, 'message you wrote', 'messages you wrote')}"
         parts.append(
             f'<rect class="hover-target" {tooltip_attr(tooltip)} x="{x:.1f}" y="{y:.1f}" '
             f'width="{max(1, step - 2):.1f}" height="{bar_h:.1f}" rx="2" fill="#00AAFF"/>'
@@ -1059,7 +1059,7 @@ def build_html(data):
         ["Messages per conversation, typical / high / very high", f"{percentile(message_counts, .5):.0f} / {percentile(message_counts, .9):.0f} / {percentile(message_counts, .99):.0f}"],
         ["Words per conversation, typical / high / very high", f"{percentile(word_counts, .5):.0f} / {percentile(word_counts, .9):.0f} / {percentile(word_counts, .99):.0f}"],
         ["Assistant response time, typical / high / very high", response_times],
-        ["2026-03-16 check", f"{human_int(data['daily_user_messages'].get('2026-03-16', 0))} messages from you; {human_int(data['daily_messages'].get('2026-03-16', 0))} saved messages, mostly reasoning traces."],
+        ["2026-03-16 check", f"{count_label(data['daily_user_messages'].get('2026-03-16', 0), 'message', 'messages')} from you; {count_label(data['daily_messages'].get('2026-03-16', 0), 'saved message', 'saved messages')}, mostly reasoning traces."],
     ]
     weekday_rows = [(day, data["user_weekday_counts"][day]) for day in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]]
     year_options = sorted(
@@ -1265,7 +1265,7 @@ document.querySelectorAll("[data-tooltip]").forEach((target) => {
 <section class="grid two"><div class="panel">{line_chart(monthly_user_messages, 'Your messages by month', '#00AAFF', 'Messages you wrote')}</div><div class="panel">{line_chart(monthly_conversations, 'Conversations created by month', '#FF755F', 'Conversations')}</div></section>
 <section class="grid two"><div class="panel">{line_chart(cumulative_conversations, 'Cumulative conversation count', '#A7B1BD', 'Conversations')}</div><div class="panel">{bar_chart(weekday_rows, 'Your messages by weekday', '#FFC845', label_width=90, x_axis_label='Messages you wrote')}</div></section>
 <p class="section-label">Local time</p>
-<section class="panel wide"><p class="caption">Each square is the total number of messages you wrote in that weekday and hour across the whole export, converted to {esc(TZ.key)}. Brighter cells are closer to the busiest weekday/hour bucket.</p>{heatmap(data['user_weekday_hour'], f'Your message activity by weekday and hour, {TZ.key}', 'messages you wrote')}</section>
+<section class="panel wide"><p class="caption">Each square is the total number of messages you wrote in that weekday and hour across the whole export, converted to {esc(TZ.key)}. Brighter cells are closer to the busiest weekday/hour bucket.</p>{heatmap(data['user_weekday_hour'], f'Your message activity by weekday and hour, {TZ.key}')}</section>
 <p class="section-label">Conversation size and branches</p>
 <section class="grid two"><div class="panel"><p class="caption">Saved messages are the unique messages preserved in each conversation, including your messages, ChatGPT replies, reasoning traces, and other saved entries.</p>{histogram(message_counts, [1,2,4,8,16,32,64,128,256,512,1_000_000_000], 'How many messages conversations contain', '#00AAFF', 'Conversations', 'Saved messages', integer=True)}</div><div class="panel"><p class="caption">Alternate branches are complete conversation paths. Shared messages are counted once, even when they appear in more than one branch.</p>{histogram(branch_counts, [1,2,3,4,5,8,13,21,34,55,1_000_000_000], 'Alternate branches per conversation', '#FF755F', 'Conversations', 'Branches', integer=True)}</div></section>
 <section class="grid two"><div class="panel">{histogram(durations, [0,.5,1,6,24,72,168,720,2160,8760,1_000_000_000], 'How long conversations lasted', '#A7B1BD', 'Conversations', 'Hours from first to last update')}</div><div class="panel">{histogram(data['response_latencies'], [0,2,5,10,30,60,120,300,600,1800,3600,86400], 'How long ChatGPT took to reply', '#FFC845', 'Replies', 'Seconds')}</div></section>
