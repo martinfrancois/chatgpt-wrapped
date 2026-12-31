@@ -583,7 +583,7 @@ def keyword_tabs(
   <input id="kw-mixed" name="kw-view" type="radio" checked>
   <input id="kw-user" name="kw-view" type="radio">
   <input id="kw-assistant" name="kw-view" type="radio">
-  <div class="tab-controls" aria-label="Keyword source">
+  <div class="tab-controls" role="group" aria-label="Keyword source" aria-owns="kw-mixed kw-user kw-assistant">
     <label for="kw-mixed">All conversation prose</label>
     <label for="kw-user">You only</label>
     <label for="kw-assistant">ChatGPT only</label>
@@ -969,6 +969,9 @@ def build_html(data: dict[str, object]) -> str:
     table.sortable th[aria-sort=ascending] span::after{content:" ↑";color:var(--signal)}
     table.sortable th[aria-sort=descending] span::after{content:" ↓";color:var(--signal)}
     .muted{color:var(--muted)}
+    #kw-mixed:focus-visible~.tab-controls label[for=kw-mixed],
+    #kw-user:focus-visible~.tab-controls label[for=kw-user],
+    #kw-assistant:focus-visible~.tab-controls label[for=kw-assistant]{outline:3px solid var(--ink);outline-offset:3px}
     .keyword-tabs>input{position:absolute;opacity:0;pointer-events:none}.tab-controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.tab-controls label{border:1px solid var(--line);border-radius:999px;padding:10px 13px;background:var(--wash);font-size:15px;font-weight:700;cursor:pointer}.tab-panel{display:none}#kw-mixed:checked~.tab-controls label[for=kw-mixed],#kw-user:checked~.tab-controls label[for=kw-user],#kw-assistant:checked~.tab-controls label[for=kw-assistant]{background:var(--signal);color:#021014;border-color:var(--signal)}#kw-mixed:checked~.tab-panels .kw-mixed-panel,#kw-user:checked~.tab-panels .kw-user-panel,#kw-assistant:checked~.tab-panels .kw-assistant-panel{display:block}
     @media(max-width:980px){.badges,.two,.three{grid-template-columns:1fr}.panel{box-shadow:5px 5px 0 rgba(0,170,255,.08)}}
     @media(max-width:700px){main{width:calc(100% - 24px);padding-top:18px}.slide{padding:42px 0}.hero-copy,.sub{font-size:20px}.big-number{font-size:clamp(50px,16vw,64px)}h2{font-size:clamp(29px,8vw,36px)}.panel{padding:18px;overflow:hidden}.heatmap-desktop,.chart-desktop{display:none}.heatmap-mobile,.mobile-bars{display:block}table,tbody,tr,td{display:block;width:100%}thead{display:none}tbody tr{border-bottom:1px solid rgba(255,255,255,.12);padding:10px 0}tbody tr:last-child{border-bottom:0}td{border-bottom:0;padding:8px 0;display:grid;grid-template-columns:minmax(94px,36%) minmax(0,1fr);gap:12px}td:before{content:attr(data-label);color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0}.statline{display:block}.statline strong{display:block;margin-top:4px}}

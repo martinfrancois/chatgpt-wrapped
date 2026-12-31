@@ -627,7 +627,7 @@ def year_explorer(years, panels):
     buttons.extend(f'<button type="button" data-year-value="{esc(year)}" aria-pressed="false">{esc(year)}</button>' for year in years)
     return f"""
 <div class="year-explorer" data-year-explorer>
-  <div class="year-controls" aria-label="Choose year">{"".join(buttons)}</div>
+  <div class="year-controls" role="group" aria-label="Choose year">{"".join(buttons)}</div>
   <div class="grid two">{"".join(panels)}</div>
 </div>
 """
@@ -670,7 +670,7 @@ def keyword_tabs(mixed, user, assistant):
   <input id="kw-mixed" name="kw-view" type="radio" checked>
   <input id="kw-user" name="kw-view" type="radio">
   <input id="kw-assistant" name="kw-view" type="radio">
-  <div class="tab-controls" aria-label="Keyword source">
+  <div class="tab-controls" role="group" aria-label="Keyword source" aria-owns="kw-mixed kw-user kw-assistant">
     <label for="kw-mixed">All conversation prose</label>
     <label for="kw-user">You only</label>
     <label for="kw-assistant">ChatGPT only</label>
@@ -1160,6 +1160,9 @@ def build_html(data):
     table.sortable th[aria-sort=ascending] span::after{content:" ↑";color:var(--signal)}
     table.sortable th[aria-sort=descending] span::after{content:" ↓";color:var(--signal)}
     .empty{color:var(--muted)}
+    #kw-mixed:focus-visible~.tab-controls label[for=kw-mixed],
+    #kw-user:focus-visible~.tab-controls label[for=kw-user],
+    #kw-assistant:focus-visible~.tab-controls label[for=kw-assistant]{outline:3px solid var(--ink);outline-offset:3px}
     .keyword-tabs>input{position:absolute;opacity:0;pointer-events:none}.tab-controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.tab-controls label{border:1px solid var(--line);border-radius:999px;padding:9px 12px;background:var(--mist);font-size:15px;font-weight:700;cursor:pointer}.tab-panel{display:none}#kw-mixed:checked~.tab-controls label[for=kw-mixed],#kw-user:checked~.tab-controls label[for=kw-user],#kw-assistant:checked~.tab-controls label[for=kw-assistant]{background:var(--ink);color:var(--paper);border-color:var(--ink)}#kw-mixed:checked~.tab-panels .kw-mixed-panel,#kw-user:checked~.tab-panels .kw-user-panel,#kw-assistant:checked~.tab-panels .kw-assistant-panel{display:block}
     footer{color:var(--muted);font-size:15px;margin-top:30px;padding-top:18px;border-top:2px solid var(--ink)}@media(max-width:1100px){.hero,.two,.three,.kpis{grid-template-columns:1fr}main{width:min(100vw - 24px,940px)}.hero-card{border-left:0;border-top:2px solid var(--ink);padding:16px 0 0}}
     @media(max-width:700px){main{width:calc(100% - 24px);padding-top:22px}.lede{font-size:19px}.hero-card strong{font-size:17px}.signal-strip{display:none}.panel{padding:18px;overflow:hidden}.heatmap-desktop,.chart-desktop{display:none}.heatmap-mobile,.mobile-bars{display:block}table,tbody,tr,td{display:block;width:100%}thead{display:none}tbody tr{border-bottom:1px solid rgba(255,255,255,.12);padding:10px 0}tbody tr:last-child{border-bottom:0}td{border-bottom:0;padding:8px 0;display:grid;grid-template-columns:minmax(98px,38%) minmax(0,1fr);gap:12px}td:before{content:attr(data-label);color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0}}
