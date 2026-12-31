@@ -37,7 +37,7 @@ COUNT_WORD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9+#._-]*")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})\s*([A-Za-z0-9_+.#-]*)")
 INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 HTML_ENTITY_RE = re.compile(r"&[A-Za-z0-9#]+;")
-URL_RE = re.compile(r"https?://[^\s)\]>\"'`]+")
+URL_RE = re.compile(r"https?://[^\s)\]>\"'`]+", re.IGNORECASE)
 
 STOPWORDS = {
     "about", "after", "again", "all", "also", "and", "any", "are", "around",

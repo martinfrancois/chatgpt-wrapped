@@ -120,3 +120,8 @@ def test_inline_triple_backtick_line_does_not_open_fence(generator) -> None:
 def test_indented_fence_and_crlf_line_endings(generator) -> None:
     text = "  ```python\r\n  hidden_indented = 1\r\n  ```\r\nvisible_after"
     assert generator.prose_words(text) == ["visible_after"]
+
+
+@pytest.mark.parametrize("generator", [generate_report, generate_wrapped])
+def test_url_with_uppercase_scheme_is_not_prose(generator) -> None:
+    assert generator.prose_words("HTTPS://example.org/hotel") == []
