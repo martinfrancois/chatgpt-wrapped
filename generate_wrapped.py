@@ -541,7 +541,14 @@ def heatmap(matrix: dict[tuple[int, int], int], unit_label: str = "messages you 
 
 def table(headers: list[str], rows: list[list[object]], sortable: bool = False) -> str:
     table_class = ' class="sortable"' if sortable else ""
-    head = "".join(f"<th>{esc(header)}</th>" for header in headers)
+    if sortable:
+        head = "".join(
+            f'<th scope="col" aria-sort="none"><button type="button">{esc(header)}'
+            '<span aria-hidden="true"></span></button></th>'
+            for header in headers
+        )
+    else:
+        head = "".join(f"<th>{esc(header)}</th>" for header in headers)
     body = []
     for row in rows:
         cells = []
@@ -933,19 +940,34 @@ def build_html(data: dict[str, object]) -> str:
     .grid{display:grid;gap:26px;margin-top:30px}.two,.three{grid-template-columns:minmax(0,1fr)}.panel{padding:30px}.statline{display:flex;justify-content:space-between;gap:16px;border-top:1px solid rgba(255,255,255,.12);padding:14px 0;color:var(--muted)}.statline strong{color:var(--ink)}
     .chart{width:100%;height:auto;min-width:0;display:block}.chart-title{fill:#f7fbff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:700;font-size:27px}.axis-label{fill:#abb6be;font-size:17px}.value-label{fill:#f7fbff;font-size:17px;font-weight:700}.grid-line{stroke:rgba(255,255,255,.14);stroke-width:1}.axis-line{stroke:rgba(255,255,255,.36);stroke-width:1}.hover-target{cursor:help;outline:none;pointer-events:all}.hover-target:focus{filter:brightness(1.25)}.heatmap-mobile,.mobile-bars{display:none}.mobile-bars h3{font-size:24px;margin:0 0 12px}.mobile-bar-row{padding:11px 0;border-bottom:1px solid rgba(255,255,255,.1)}.mobile-bar-row:last-child{border-bottom:0}.mobile-bar-head{display:flex;justify-content:space-between;gap:14px;align-items:baseline;color:#f7fbff;font-size:16px;line-height:1.3}.mobile-bar-head span{overflow-wrap:anywhere}.mobile-bar-head strong{font-size:16px;white-space:nowrap}.mobile-bar-track{display:block;height:9px;margin-top:8px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden}.mobile-bar-track span{display:block;height:100%;border-radius:999px}
     .chart-tooltip{position:fixed;left:0;top:0;z-index:50;max-width:min(320px,calc(100vw - 28px));padding:10px 12px;border:1px solid rgba(0,170,255,.55);border-radius:6px;background:rgba(5,8,10,.96);color:#f7fbff;box-shadow:0 18px 48px rgba(0,0,0,.42);font-size:15px;font-weight:700;line-height:1.35;opacity:0;pointer-events:none;transform:translate(-9999px,-9999px);transition:opacity .08s ease}.chart-tooltip.is-open{opacity:1}
-    table{width:100%;border-collapse:collapse;font-size:18px;line-height:1.44}th{text-align:left;color:#dce9ef;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;font-weight:700;text-transform:uppercase;border-bottom:2px solid var(--signal);padding:14px 10px;letter-spacing:0;white-space:normal}td{border-bottom:1px solid rgba(255,255,255,.1);padding:15px 10px;vertical-align:top;color:#f7fbff;overflow-wrap:anywhere}.sortable th{cursor:pointer}.sortable th[data-direction=asc]:after{content:" ↑";color:#8ea0aa}.sortable th[data-direction=desc]:after{content:" ↓";color:#8ea0aa}.muted{color:var(--muted)}
+    table{width:100%;border-collapse:collapse;font-size:18px;line-height:1.44}th{text-align:left;color:#dce9ef;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;font-weight:700;text-transform:uppercase;border-bottom:2px solid var(--signal);padding:14px 10px;letter-spacing:0;white-space:normal}td{border-bottom:1px solid rgba(255,255,255,.1);padding:15px 10px;vertical-align:top;color:#f7fbff;overflow-wrap:anywhere}
+    table.sortable th{padding:0}
+    table.sortable th button{width:100%;min-height:44px;padding:14px 10px;border:0;background:transparent;color:inherit;font:inherit;text-align:inherit;text-transform:inherit;overflow-wrap:anywhere;cursor:pointer}
+    table.sortable th button:hover{background:rgba(0,170,255,.1)}
+    table.sortable th button:focus-visible{outline:3px solid var(--signal);outline-offset:-3px}
+    table.sortable th button span::after{content:" ↕";color:var(--muted)}
+    table.sortable th[aria-sort=ascending] span::after{content:" ↑";color:var(--signal)}
+    table.sortable th[aria-sort=descending] span::after{content:" ↓";color:var(--signal)}
+    .muted{color:var(--muted)}
     .keyword-tabs>input{position:absolute;opacity:0;pointer-events:none}.tab-controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.tab-controls label{border:1px solid var(--line);border-radius:999px;padding:10px 13px;background:var(--wash);font-size:15px;font-weight:700;cursor:pointer}.tab-panel{display:none}#kw-mixed:checked~.tab-controls label[for=kw-mixed],#kw-user:checked~.tab-controls label[for=kw-user],#kw-assistant:checked~.tab-controls label[for=kw-assistant]{background:var(--signal);color:#021014;border-color:var(--signal)}#kw-mixed:checked~.tab-panels .kw-mixed-panel,#kw-user:checked~.tab-panels .kw-user-panel,#kw-assistant:checked~.tab-panels .kw-assistant-panel{display:block}
     @media(max-width:980px){.badges,.two,.three{grid-template-columns:1fr}.panel{box-shadow:5px 5px 0 rgba(0,170,255,.08)}}
     @media(max-width:700px){main{width:calc(100% - 24px);padding-top:18px}.slide{padding:42px 0}.hero-copy,.sub{font-size:20px}.big-number{font-size:clamp(50px,16vw,64px)}h2{font-size:clamp(29px,8vw,36px)}.panel{padding:18px;overflow:hidden}.heatmap-desktop,.chart-desktop{display:none}.heatmap-mobile,.mobile-bars{display:block}table,tbody,tr,td{display:block;width:100%}thead{display:none}tbody tr{border-bottom:1px solid rgba(255,255,255,.12);padding:10px 0}tbody tr:last-child{border-bottom:0}td{border-bottom:0;padding:8px 0;display:grid;grid-template-columns:minmax(94px,36%) minmax(0,1fr);gap:12px}td:before{content:attr(data-label);color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0}.statline{display:block}.statline strong{display:block;margin-top:4px}}
+    @media(max-width:700px){
+      table.sortable thead{display:block}
+      table.sortable thead tr{display:flex;flex-wrap:wrap;gap:6px}
+      table.sortable th{flex:1 1 auto;border:1px solid var(--line);border-radius:6px}
+      table.sortable th button{padding:8px 10px;text-align:center}
+    }
     """
     sort_script = """
 document.querySelectorAll("table.sortable").forEach((table) => {
-  table.querySelectorAll("th").forEach((th, column) => {
-    th.addEventListener("click", () => {
+  const headers = table.querySelectorAll("th");
+  headers.forEach((th, column) => {
+    th.querySelector("button").addEventListener("click", () => {
       const tbody = table.tBodies[0];
-      const direction = th.dataset.direction === "asc" ? "desc" : "asc";
-      table.querySelectorAll("th").forEach((header) => { header.dataset.direction = ""; });
-      th.dataset.direction = direction;
+      const ascending = th.getAttribute("aria-sort") !== "ascending";
+      headers.forEach((header) => header.removeAttribute("aria-sort"));
+      th.setAttribute("aria-sort", ascending ? "ascending" : "descending");
       const rows = Array.from(tbody.rows);
       const valueFor = (row) => row.cells[column]?.textContent?.trim() || "";
       const numeric = (value) => Number(value.replace(/[^0-9.-]/g, ""));
@@ -957,7 +979,7 @@ document.querySelectorAll("table.sortable").forEach((table) => {
         const result = Number.isFinite(an) && Number.isFinite(bn) && a.match(/[0-9]/) && b.match(/[0-9]/)
           ? an - bn
           : a.localeCompare(b, undefined, {numeric: true, sensitivity: "base"});
-        return direction === "asc" ? result : -result;
+        return ascending ? result : -result;
       });
       rows.forEach((row) => tbody.appendChild(row));
     });

@@ -584,7 +584,14 @@ def histogram(values, bins, title, color="#00AAFF", x_axis_label="Conversations"
 def table(headers, rows, sortable=False):
     table_class = ' class="sortable"' if sortable else ""
     sort_hint = " sortable" if sortable else ""
-    head = "".join(f"<th>{esc(header)}</th>" for header in headers)
+    if sortable:
+        head = "".join(
+            f'<th scope="col" aria-sort="none"><button type="button">{esc(header)}'
+            '<span aria-hidden="true"></span></button></th>'
+            for header in headers
+        )
+    else:
+        head = "".join(f"<th>{esc(header)}</th>" for header in headers)
     body = []
     for row in rows:
         cells = []
@@ -1117,19 +1124,34 @@ def build_html(data):
     .year-controls{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.year-controls button{appearance:none;border:1px solid var(--line);border-radius:999px;background:var(--mist);color:var(--ink);padding:9px 13px;font-size:15px;font-weight:700;cursor:pointer}.year-controls button[aria-pressed=true]{background:var(--signal);border-color:var(--signal);color:#031014}.year-chart[hidden]{display:none}
     .chart,.signal-strip{width:100%;height:auto;min-width:0;display:block}.chart-title{fill:#f4f7f8;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:700;font-size:22px}.axis-label{fill:#a9b5bc;font-size:15px}.axis-note{fill:#a9b5bc;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}.value-label{fill:#f2f8fb;font-size:15px;font-weight:700}.grid-line{stroke:rgba(255,255,255,.105);stroke-width:1}.axis-line{stroke:rgba(255,255,255,.32);stroke-width:1}.hover-target{cursor:help;outline:none;pointer-events:all}.hover-target:focus{filter:brightness(1.25)}.heatmap-mobile,.mobile-bars{display:none}.mobile-bars h3{font-size:22px;margin:0 0 12px}.mobile-bar-row{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.1)}.mobile-bar-row:last-child{border-bottom:0}.mobile-bar-head{display:flex;justify-content:space-between;gap:14px;align-items:baseline;color:#f4f7f8;font-size:15px;line-height:1.3}.mobile-bar-head span{overflow-wrap:anywhere}.mobile-bar-head strong{font-size:15px;white-space:nowrap}.mobile-bar-track{display:block;height:8px;margin-top:7px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden}.mobile-bar-track span{display:block;height:100%;border-radius:999px}
     .chart-tooltip{position:fixed;left:0;top:0;z-index:50;max-width:min(320px,calc(100vw - 28px));padding:10px 12px;border:1px solid rgba(0,170,255,.55);border-radius:6px;background:rgba(5,8,10,.96);color:#f4f7f8;box-shadow:0 18px 48px rgba(0,0,0,.42);font-size:15px;font-weight:700;line-height:1.35;opacity:0;pointer-events:none;transform:translate(-9999px,-9999px);transition:opacity .08s ease}.chart-tooltip.is-open{opacity:1}
-    table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.45}th{text-align:left;color:#d9e5ea;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:0;border-bottom:1px solid var(--signal);padding:12px 10px;white-space:normal}td{border-bottom:1px solid rgba(255,255,255,.08);padding:13px 10px;vertical-align:top;overflow-wrap:anywhere}tr:hover td{background:rgba(0,170,255,.07)}.table-wrap{width:100%;max-width:100%}.sortable th{cursor:pointer}.sortable th[data-direction=asc]:after{content:" ↑";color:#7f8f96}.sortable th[data-direction=desc]:after{content:" ↓";color:#7f8f96}.empty{color:var(--muted)}
+    table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.45}th{text-align:left;color:#d9e5ea;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:0;border-bottom:1px solid var(--signal);padding:12px 10px;white-space:normal}td{border-bottom:1px solid rgba(255,255,255,.08);padding:13px 10px;vertical-align:top;overflow-wrap:anywhere}tr:hover td{background:rgba(0,170,255,.07)}.table-wrap{width:100%;max-width:100%}
+    table.sortable th{padding:0}
+    table.sortable th button{width:100%;min-height:44px;padding:12px 10px;border:0;background:transparent;color:inherit;font:inherit;text-align:inherit;text-transform:inherit;overflow-wrap:anywhere;cursor:pointer}
+    table.sortable th button:hover{background:var(--mist)}
+    table.sortable th button:focus-visible{outline:3px solid var(--signal);outline-offset:-3px}
+    table.sortable th button span::after{content:" ↕";color:var(--muted)}
+    table.sortable th[aria-sort=ascending] span::after{content:" ↑";color:var(--signal)}
+    table.sortable th[aria-sort=descending] span::after{content:" ↓";color:var(--signal)}
+    .empty{color:var(--muted)}
     .keyword-tabs>input{position:absolute;opacity:0;pointer-events:none}.tab-controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.tab-controls label{border:1px solid var(--line);border-radius:999px;padding:9px 12px;background:var(--mist);font-size:15px;font-weight:700;cursor:pointer}.tab-panel{display:none}#kw-mixed:checked~.tab-controls label[for=kw-mixed],#kw-user:checked~.tab-controls label[for=kw-user],#kw-assistant:checked~.tab-controls label[for=kw-assistant]{background:var(--ink);color:var(--paper);border-color:var(--ink)}#kw-mixed:checked~.tab-panels .kw-mixed-panel,#kw-user:checked~.tab-panels .kw-user-panel,#kw-assistant:checked~.tab-panels .kw-assistant-panel{display:block}
     footer{color:var(--muted);font-size:15px;margin-top:30px;padding-top:18px;border-top:2px solid var(--ink)}@media(max-width:1100px){.hero,.two,.three,.kpis{grid-template-columns:1fr}main{width:min(100vw - 24px,940px)}.hero-card{border-left:0;border-top:2px solid var(--ink);padding:16px 0 0}}
     @media(max-width:700px){main{width:calc(100% - 24px);padding-top:22px}.lede{font-size:19px}.hero-card strong{font-size:17px}.signal-strip{display:none}.panel{padding:18px;overflow:hidden}.heatmap-desktop,.chart-desktop{display:none}.heatmap-mobile,.mobile-bars{display:block}table,tbody,tr,td{display:block;width:100%}thead{display:none}tbody tr{border-bottom:1px solid rgba(255,255,255,.12);padding:10px 0}tbody tr:last-child{border-bottom:0}td{border-bottom:0;padding:8px 0;display:grid;grid-template-columns:minmax(98px,38%) minmax(0,1fr);gap:12px}td:before{content:attr(data-label);color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0}}
+    @media(max-width:700px){
+      table.sortable thead{display:block}
+      table.sortable thead tr{display:flex;flex-wrap:wrap;gap:6px}
+      table.sortable th{flex:1 1 auto;border:1px solid var(--line);border-radius:6px}
+      table.sortable th button{padding:8px 10px;text-align:center}
+    }
     """
     sort_script = """
 document.querySelectorAll("table.sortable").forEach((table) => {
-  table.querySelectorAll("th").forEach((th, column) => {
-    th.addEventListener("click", () => {
+  const headers = table.querySelectorAll("th");
+  headers.forEach((th, column) => {
+    th.querySelector("button").addEventListener("click", () => {
       const tbody = table.tBodies[0];
-      const direction = th.dataset.direction === "asc" ? "desc" : "asc";
-      table.querySelectorAll("th").forEach((header) => { header.dataset.direction = ""; });
-      th.dataset.direction = direction;
+      const ascending = th.getAttribute("aria-sort") !== "ascending";
+      headers.forEach((header) => header.removeAttribute("aria-sort"));
+      th.setAttribute("aria-sort", ascending ? "ascending" : "descending");
       const rows = Array.from(tbody.rows);
       const valueFor = (row) => row.cells[column]?.textContent?.trim() || "";
       const numeric = (value) => Number(value.replace(/[^0-9.-]/g, ""));
@@ -1141,7 +1163,7 @@ document.querySelectorAll("table.sortable").forEach((table) => {
         const result = Number.isFinite(an) && Number.isFinite(bn) && a.match(/[0-9]/) && b.match(/[0-9]/)
           ? an - bn
           : a.localeCompare(b, undefined, {numeric: true, sensitivity: "base"});
-        return direction === "asc" ? result : -result;
+        return ascending ? result : -result;
       });
       rows.forEach((row) => tbody.appendChild(row));
     });
