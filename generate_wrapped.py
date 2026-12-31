@@ -708,7 +708,6 @@ def analyze() -> dict[str, object]:
                 content = as_string_keyed_dict(message.get("content")) or {}
                 content_type = str(content.get("content_type") or "unknown")
                 text = text_from_content(content)
-                msg_words = words(text)
                 prose = prose_words(text)
                 word_count = count_words(text)
                 created_msg = as_dt(message.get("create_time"))
