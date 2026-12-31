@@ -787,7 +787,7 @@ def validate_conversation_file(source_file: Path, report: ValidationReport) -> N
     try:
         with source_file.open("r", encoding="utf-8") as handle:
             data: object = json.load(handle)
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         report.add_issue(source_file, "json_decode", str(exc))
         return
 

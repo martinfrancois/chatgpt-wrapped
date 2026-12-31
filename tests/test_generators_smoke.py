@@ -97,6 +97,29 @@ def run_command(command: list[str], cwd: Path) -> subprocess.CompletedProcess[st
     )
 
 
+@pytest.mark.parametrize("module", ["generate_report", "generate_wrapped"])
+@pytest.mark.parametrize("content", [None, b"[", b'["\xc3'], ids=["missing", "invalid-json", "cut-off-utf-8"])
+def test_invalid_export_leaves_no_output(tmp_path: Path, module: str, content: bytes | None) -> None:
+    export_dir = tmp_path / "Conversations"
+    if content is not None:
+        export_dir.mkdir()
+        (export_dir / "conversations.json").write_bytes(content)
+    output_dir = tmp_path / "output"
+
+    result = subprocess.run(
+        [sys.executable, "-m", module, str(export_dir), "--output-dir", str(output_dir)],
+        cwd=Path(__file__).resolve().parents[1],
+        text=True,
+        capture_output=True,
+    )
+
+    assert result.returncode == 1
+    reason = "Conversations folder not found" if content is None else "Export validation failed"
+    assert result.stderr.startswith(f"error: {reason}:")
+    assert "Traceback" not in result.stderr
+    assert not output_dir.exists()
+
+
 def test_reports_without_timed_replies(tmp_path: Path) -> None:
     export_dir = tmp_path / "Conversations"
     write_synthetic_export(export_dir)

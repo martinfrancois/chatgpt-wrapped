@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from extract_chatgpt_markdown import (
+    ExportValidationError,
     all_branch_paths,
     as_string_keyed_dict,
     clean_url,
@@ -1358,8 +1359,11 @@ def configure_runtime(conversations_folder, output_dir, timezone_name):
 def main():
     args = parse_args()
     configure_runtime(args.conversations_folder, args.output_dir, args.timezone)
+    try:
+        data = analyze()
+    except (FileNotFoundError, ExportValidationError) as exc:
+        raise SystemExit(f"error: {exc}") from None
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    data = analyze()
     HTML_PATH.write_text(build_html(data), encoding="utf-8")
     summary = {
         "generated_at": datetime.now(TZ).isoformat(),
