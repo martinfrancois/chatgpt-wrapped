@@ -142,6 +142,7 @@ def test_reports_without_timed_replies(tmp_path: Path) -> None:
     assert "Assistant response time</span><strong>unknown</strong><em>no timed replies</em>" in report
     assert 'typical / high / very high</td><td data-label="Value">unknown</td>' in report
     assert "Median reply</span><strong>unknown</strong><em>no timed replies</em>" in wrapped
+    assert '<p class="big-number">1</p><h2>message you wrote</h2>' in wrapped
 
 
 def test_generators_handle_empty_export(tmp_path: Path) -> None:
