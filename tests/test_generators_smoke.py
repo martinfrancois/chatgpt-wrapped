@@ -221,6 +221,9 @@ def test_generators_create_html_and_json_from_synthetic_export(tmp_path: Path) -
         assert "1 days" not in page
         assert "1 total branches" not in page
         assert "1 total branch versions" not in page
+        assert "1 message you wrote" in page
+        assert "1 messages" not in page
+    assert "Checked 1 conversation and" in wrapped
     report_data = json.loads(report_stats.read_text(encoding="utf-8"))
     wrapped_data = json.loads(wrapped_stats.read_text(encoding="utf-8"))
     assert report_data["conversations"] == 1
