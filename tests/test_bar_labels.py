@@ -43,3 +43,15 @@ def test_long_bar_labels_fit_desktop_svg_and_keep_full_tooltip() -> None:
         assert LONG_LABEL not in labels
         # Wide glyphs can exceed the estimate, so each label is also clipped before the bar.
         assert chart.count(f'<svg width="{width - 8}" height="') == len(labels)
+
+
+def test_histogram_labels_and_last_endpoint(monkeypatch):
+    def rows_only(rows, title, **kwargs):
+        return rows
+
+    monkeypatch.setattr(generate_report, "bar_chart", rows_only)
+    assert generate_report.histogram(
+        [1, 2, 3, 4, 512], [1, 2, 4, 512, 1_000_000_000], "Counts", integer=True
+    ) == [("1", 1), ("2-3", 2), ("4-511", 1), ("512+", 1)]
+    rows = generate_report.histogram([0, 3600, 86400, 86401], [0, 3600, 86400], "Reply")
+    assert [count for _, count in rows] == [1, 2]
