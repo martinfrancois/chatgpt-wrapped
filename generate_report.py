@@ -404,7 +404,7 @@ def bar_chart(
     y_axis_label="",
 ):
     if not items:
-        return '<p class="empty">No data.</p>'
+        return f'<h3>{esc(title)}</h3><p class="empty">No data.</p>'
     max_value = max(float(value) for _, value in items) or 1
     axis_ticks = nice_ticks(max_value, 2)
     axis_max = axis_ticks[-1] or 1
@@ -462,7 +462,7 @@ def bar_chart(
 
 def line_chart(items, title, color="#00AAFF", y_axis_label="Count"):
     if len(items) < 2:
-        return '<p class="empty">Not enough data.</p>'
+        return f'<h3>{esc(title)}</h3><p class="empty">Not enough data.</p>'
     width, height = 1060, 380
     left, top_pad, right, bottom = 80, 50, 28, 74
     chart_w = width - left - right
