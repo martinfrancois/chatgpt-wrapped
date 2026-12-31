@@ -55,3 +55,14 @@ def test_histogram_labels_and_last_endpoint(monkeypatch):
     ) == [("1", 1), ("2-3", 2), ("4-511", 1), ("512+", 1)]
     rows = generate_report.histogram([0, 3600, 86400, 86401], [0, 3600, 86400], "Reply")
     assert [count for _, count in rows] == [1, 2]
+
+
+def test_single_month_label_is_centered_on_its_bar() -> None:
+    from xml.etree import ElementTree
+
+    svg = ElementTree.fromstring(generate_report.signal_strip([("2025-01", 4)], "Example"))
+    bar = svg.find("rect")
+    label = svg.find("text[@class='axis-label']")
+    assert bar is not None and label is not None
+    assert label.text == "2025-01"
+    assert float(label.attrib["x"]) == float(bar.attrib["x"]) + float(bar.attrib["width"]) / 2
