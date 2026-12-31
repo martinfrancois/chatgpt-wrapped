@@ -369,7 +369,7 @@ def cumulative(items: list[tuple[str, int]]) -> list[tuple[str, int]]:
 
 def bar_chart(items: list[tuple[str, int]], title: str, color: str, width: int = 1040) -> str:
     if not items:
-        return '<p class="muted">No data.</p>'
+        return f'<h3>{esc(title)}</h3><p class="muted">No data.</p>'
     left = 285
     right = 170
     row_h = 42
@@ -423,7 +423,7 @@ def bar_chart(items: list[tuple[str, int]], title: str, color: str, width: int =
 
 def line_chart(items: list[tuple[str, int]], title: str, color: str) -> str:
     if len(items) < 2:
-        return '<p class="muted">Not enough data.</p>'
+        return f'<h3>{esc(title)}</h3><p class="muted">Not enough data.</p>'
     width, height = 1120, 430
     left, top_pad, right, bottom = 84, 54, 32, 82
     chart_w = width - left - right
