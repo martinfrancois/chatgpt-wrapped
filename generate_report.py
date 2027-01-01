@@ -262,6 +262,8 @@ def text_from_content(content):
 
 def clean_domain(url):
     try:
+        # urlsplit() rejects full-width delimiters in the host, and the domain ends there anyway.
+        url = re.split("[？：／＃]", url, maxsplit=1)[0]
         cleaned = clean_url(url.rstrip(".,;:!?*_~`"))
         parsed = urlsplit(cleaned)
     except ValueError:
@@ -273,9 +275,9 @@ def clean_domain(url):
             if not (char.isalnum() or char in ".-_" or unicodedata.category(char).startswith("M")):
                 break
             end += 1
-    if end and (port := re.match(r":[0-9]+", host[end:])):
-        end += port.end()
-    return host[:end].lower().removeprefix("www.")
+    name = host[:end].rstrip(".")
+    port = re.match(r":[0-9]+", host[end:]) if name else None
+    return (name + (port.group() if port else "")).lower().removeprefix("www.")
 
 
 def iter_reference_urls(reference):
