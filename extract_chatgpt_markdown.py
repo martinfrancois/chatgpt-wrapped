@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import string
 import sys
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -1079,7 +1080,7 @@ def _unescape_angle_destination(raw: str) -> str:
     index = 0
     while index < len(raw):
         ch = raw[index]
-        if ch == "\\" and index + 1 < len(raw) and raw[index + 1] in "\\<>":
+        if ch == "\\" and index + 1 < len(raw) and raw[index + 1] in string.punctuation:
             result.append(raw[index + 1])
             index += 2
             continue

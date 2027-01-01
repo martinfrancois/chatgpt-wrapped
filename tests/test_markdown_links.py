@@ -46,6 +46,10 @@ def test_clean_markdown_link_urls_balanced_parens_wikipedia() -> None:
             "[AngleBackslash](<https://example.com/a\\\\b>)",
         ),
         (
+            "[AngleEscaped](<https://example.com/a\\(b\\)?utm_source=chatgpt.com>)",
+            "[AngleEscaped](<https://example.com/a(b)>)",
+        ),
+        (
             "[Escaped](https://example.com/a\\(b\\)?utm_source=chatgpt.com)",
             "[Escaped](https://example.com/a\\(b\\))",
         ),
