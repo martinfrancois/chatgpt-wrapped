@@ -43,6 +43,11 @@ def test_inline_snippet_at_line_start_is_not_a_code_block(
     [
         ("```inline``` is short", {}),
         ("~~~python\nx = 1\n~~~", {"python": 1}),
+        # The indented fences are code inside the Markdown example, so they don't end it.
+        ("```markdown\n    ```\n    example\n    ```\n```\n```python\nx\n```", {"markdown": 1, "python": 1}),
+        ("```markdown\n\t```\n```\n```python\nx\n```", {"markdown": 1, "python": 1}),
+        # A block inside a list ends at its own indentation.
+        ("1. Run\n    ```sh\n    ls\n    ```\n```python\nx\n```", {"sh": 1, "python": 1}),
     ],
 )
 def test_inline_only_and_tilde_fence(generator, text, expected, tmp_path, monkeypatch):
@@ -53,3 +58,9 @@ def test_inline_only_and_tilde_fence(generator, text, expected, tmp_path, monkey
     (tmp_path / "conversations.json").write_text(json.dumps(conversations), encoding="utf-8")
     monkeypatch.setattr(generator, "EXPORT", tmp_path)
     assert generator.analyze()["code_langs"] == expected
+
+
+@pytest.mark.parametrize("generator", [generate_report, generate_wrapped])
+def test_indented_fence_inside_a_block_is_not_prose(generator):
+    text = "before\n```markdown\n    ```\n    example\n    ```\n```\nafter"
+    assert generator.strip_fenced_blocks(text) == "before\nafter"

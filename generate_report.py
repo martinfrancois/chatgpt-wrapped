@@ -186,21 +186,27 @@ def _opens_fence(line, fence):
     return not (fence.group(1).startswith("`") and "`" in line[fence.end(1) :])
 
 
+def _closes_fence(fence, opening):
+    # A fence indented four or more spaces deeper than the opening one is code inside the block.
+    marker = fence.group(1)
+    indent, limit = (len(match.string[: match.start(1)].expandtabs(4)) for match in (fence, opening))
+    return marker.startswith(opening.group(1)) and fence.string.strip() == marker and indent <= limit + 3
+
+
 def strip_fenced_blocks(text):
     lines = []
     active_fence = None
     for line in text.splitlines():
         fence = FENCE_RE.match(line)
         if fence:
-            marker = fence.group(1)
             if active_fence:
-                if marker.startswith(active_fence) and line.strip() == marker:
+                if _closes_fence(fence, active_fence):
                     active_fence = None
                 continue
             if not _opens_fence(line, fence):
                 lines.append(line)
                 continue
-            active_fence = marker
+            active_fence = fence
             continue
         if active_fence is None:
             lines.append(line)
@@ -847,14 +853,13 @@ def analyze():
                     fence = FENCE_RE.match(line)
                     if not fence:
                         continue
-                    marker = fence.group(1)
                     if active_fence:
-                        if marker.startswith(active_fence) and line.strip() == marker:
+                        if _closes_fence(fence, active_fence):
                             active_fence = None
                         continue
                     if not _opens_fence(line, fence):
                         continue
-                    active_fence = marker
+                    active_fence = fence
                     code_language = fence.group(2).strip().lower() or "plain"
                     code_langs[code_language] += 1
                     if message_year:
