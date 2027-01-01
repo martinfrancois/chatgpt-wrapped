@@ -99,7 +99,8 @@ TRACKING_QUERY_PARAMETERS = {
     "wbraid",
 }
 PRIVATE_USE_MARKER_RE: re.Pattern[str] = re.compile(r"[\ue000-\uf8ff]")
-MARKDOWN_LINK_RE: re.Pattern[str] = re.compile(r"(?<!!)\[([^\]\n]+)\]\(([^)\s]+)\)")
+MARKDOWN_LINK_START_RE: re.Pattern[str] = re.compile(r"(?<!!)\[([^\]\n]+)\]\(")
+MARKDOWN_LINK_WRAP_RE: re.Pattern[str] = re.compile(r"[\s()<>]")
 CHATGPT_MARKER_RE: re.Pattern[str] = re.compile(
     r"\ue200(?P<kind>[^\ue202\ue201]+)(?P<payload>(?:\ue202[^\ue201]*)?)\ue201"
 )
@@ -1063,6 +1064,107 @@ def is_tracking_query_parameter(key: str) -> bool:
     return normalized.startswith("utm_") or normalized in TRACKING_QUERY_PARAMETERS
 
 
+def _escape_angle_destination(url: str) -> str:
+    return (
+        url.replace("\\", "\\\\")
+        .replace("<", "%3C")
+        .replace(">", "%3E")
+        .replace("\r", "%0D")
+        .replace("\n", "%0A")
+    )
+
+
+def _unescape_angle_destination(raw: str) -> str:
+    result: list[str] = []
+    index = 0
+    while index < len(raw):
+        ch = raw[index]
+        if ch == "\\" and index + 1 < len(raw) and raw[index + 1] in "\\<>":
+            result.append(raw[index + 1])
+            index += 2
+            continue
+        result.append(ch)
+        index += 1
+    return "".join(result)
+
+
+def format_markdown_link_destination(url: str) -> str:
+    if MARKDOWN_LINK_WRAP_RE.search(url):
+        return f"<{_escape_angle_destination(url)}>"
+    return url
+
+
+def _scan_markdown_link_destination(line: str, start: int) -> tuple[str, int, bool] | None:
+    if start >= len(line):
+        return None
+    if line[start] == "<":
+        index = start + 1
+        while index < len(line):
+            ch = line[index]
+            if ch in "\r\n<":
+                return None
+            if ch == "\\":
+                if index + 1 >= len(line):
+                    return None
+                index += 2
+                continue
+            if ch == ">":
+                if index + 1 < len(line) and line[index + 1] == ")":
+                    return line[start + 1 : index], index + 2, True
+                return None
+            index += 1
+        return None
+
+    index = start
+    paren_depth = 0
+    while index < len(line):
+        ch = line[index]
+        if ch.isspace():
+            return None
+        if ch == "\\" and index + 1 < len(line) and line[index + 1] in "()\\":
+            index += 2
+            continue
+        if ch == "(":
+            paren_depth += 1
+        elif ch == ")":
+            if paren_depth == 0:
+                if index == start:
+                    return None
+                return line[start:index], index + 1, False
+            paren_depth -= 1
+        index += 1
+    return None
+
+
+def _clean_markdown_links_in_line(line: str) -> str:
+    parts: list[str] = []
+    cursor = 0
+    while True:
+        match = MARKDOWN_LINK_START_RE.search(line, cursor)
+        if match is None:
+            parts.append(line[cursor:])
+            break
+        scanned = _scan_markdown_link_destination(line, match.end())
+        if scanned is None:
+            parts.append(line[cursor : match.end()])
+            cursor = match.end()
+            continue
+        raw_dest, end, bracketed = scanned
+        parts.append(line[cursor : match.start()])
+        if bracketed:
+            unescaped = _unescape_angle_destination(raw_dest)
+            cleaned = clean_url(unescaped)
+            if cleaned == unescaped:
+                parts.append(line[match.start() : end])
+            else:
+                parts.append(f"[{match.group(1)}](<{_escape_angle_destination(cleaned)}>)")
+        else:
+            cleaned = clean_url(raw_dest)
+            parts.append(f"[{match.group(1)}]({cleaned})")
+        cursor = end
+    return "".join(parts)
+
+
 def clean_markdown_link_urls(text: str) -> str:
     lines: list[str] = []
     active_fence: str | None = None
@@ -1072,10 +1174,7 @@ def clean_markdown_link_urls(text: str) -> str:
         line_ending = line[len(content) :]
         active_fence, is_fence_marker = update_fence_state(active_fence, content)
         if active_fence is None and not is_fence_marker:
-            content = MARKDOWN_LINK_RE.sub(
-                lambda match: f"[{match.group(1)}]({clean_url(match.group(2))})",
-                content,
-            )
+            content = _clean_markdown_links_in_line(content)
         lines.append(f"{content}{line_ending}")
     return "".join(lines)
 
@@ -1096,7 +1195,7 @@ def source_markdown_link(source: dict[str, object]) -> str | None:
         return None
     clean = clean_url(url.strip())
     label = source_label(source) or clean
-    return f"[{markdown_escape_link_text(label)}]({clean})"
+    return f"[{markdown_escape_link_text(label)}]({format_markdown_link_destination(clean)})"
 
 
 def marker_segments(marker: str) -> tuple[str, list[str]] | None:
